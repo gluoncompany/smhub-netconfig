@@ -39,6 +39,8 @@ API:
 
 Wi-Fi is disabled by turning off autoconnect and disconnecting the device, not with `nmcli radio wifi off`: on the SMHUB Nano, blocking the radio via rfkill leaves the `aic8800` Wi-Fi driver unable to scan until a cold power cycle.
 
+**With the wifi-ap app:** while its exclusive access point is on, wifi-ap disconnects the hub Wi-Fi (it writes `/opt/wifi-ap/data/client_wifi.json`). netconfig detects that file, shows the Wi-Fi as disconnected by the access point and refuses to enable it or connect to a network until the AP is turned off. Turning Wi-Fi on or off in netconfig never touches the access point.
+
 ## Install on a SMHUB
 
 From the hub web console (or SSH), with this repository copied to `~/smhub-netconfig`:

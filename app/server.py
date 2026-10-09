@@ -11,6 +11,8 @@ NMCLI = os.environ.get("NC_NMCLI", "nmcli")
 CONFIRM_SECONDS = int(os.environ.get("NC_CONFIRM_SECONDS", "90"))
 HOSTNAME_FILE = os.environ.get("NC_HOSTNAME_FILE", "/etc/hostname")
 PENDING_FILE = os.path.join(DATA_DIR, "pending.json")
+# written by the wifi-ap app while its exclusive AP has the hub Wi-Fi client disconnected
+WIFIAP_FILE = os.environ.get("NC_WIFIAP_FILE", "/opt/wifi-ap/data/client_wifi.json")
 
 lock = threading.Lock()
 pending = None          # {"id", "deadline", "summary", "rollback": [[args...], ...], "new_ips": [...]}
@@ -126,7 +128,7 @@ def get_state(client_ip=None):
                     "summary": pending["summary"], "new_ips": pending["new_ips"],
                     "old_ips": pending.get("old_ips", [])}
     return {"hostname": read_hostname(), "devices": list(devices.values()), "connections": conns,
-            "wifi_radio": radio == "enabled", "wifi_enabled": wifi_on, "client_ip": client_ip, "pending": pend,
+            "wifi_radio": radio == "enabled", "wifi_enabled": wifi_on, "wifi_ap": ap_owns_wifi(), "client_ip": client_ip, "pending": pend,
             "event": last_event, "confirm_seconds": CONFIRM_SECONDS}
 
 
@@ -294,6 +296,11 @@ def set_ipv4(body):
     return start_change(summary, apply, rollback, new_ips, old_ips)
 
 
+def ap_owns_wifi():
+    """True while the wifi-ap exclusive AP is using the radio (the hub Wi-Fi client is released)."""
+    return os.path.exists(WIFIAP_FILE)
+
+
 def wifi_info():
     """Wi-Fi device, active profile and all Wi-Fi profiles with their autoconnect flag."""
     wdev, active = None, None
@@ -317,6 +324,8 @@ def wifi_enabled(profiles, radio):
 def set_radio(body):
     """Enable/disable Wi-Fi WITHOUT rfkill (the aic8800 driver does not recover from 'nmcli radio wifi off'):
     disabling = autoconnect off on every Wi-Fi profile + disconnect the device; enabling = the reverse."""
+    if ap_owns_wifi():
+        raise NmError("err_wifi_ap")
     on = bool(body.get("enabled"))
     wdev, active, profiles, radio = wifi_info()
     if not wdev:
@@ -361,6 +370,8 @@ def wifi_scan():
 
 
 def wifi_connect(body):
+    if ap_owns_wifi():
+        raise NmError("err_wifi_ap")
     ssid = str(body.get("ssid", "")).strip()
     if not ssid or len(ssid) > 32:
         raise NmError("err_ssid")

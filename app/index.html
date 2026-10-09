@@ -75,6 +75,7 @@ a.btn{display:inline-block;background:var(--acc);color:#fff;border-radius:8px;pa
   <div id="ifaces" style="display:contents"></div>
   <div class="card" id="wifi">
     <h2 data-i18n="wifi_connect_title"></h2>
+    <p class="note" id="apNote" data-i18n="wifi_ap_note" hidden></p>
     <div class="row"><button class="sec" id="scanBtn" data-i18n="scan"></button><span class="note" id="scanMsg"></span></div>
     <table id="scanTable" hidden><thead><tr><th>SSID</th><th data-i18n="signal"></th><th data-i18n="security"></th><th data-i18n="channel"></th></tr></thead><tbody></tbody></table>
     <label class="f">SSID</label><input type="text" id="ssid" maxlength="32">
@@ -104,7 +105,7 @@ const I18N = {
     apply: 'Aplicar', none: '—',
     warn_self_dhcp: 'Estás conectado por esta interfaz. Con DHCP no sabrás la nueva IP: confírmalo desde otra interfaz o el cambio se revertirá.',
     warn_self_static: 'Estás conectado por esta interfaz. Después de aplicar, abre la nueva dirección para confirmar.',
-    wifi_title: 'Wi-Fi', radio_on: 'Wi-Fi activada', radio_off: 'Wi-Fi desactivada', turn_off: 'Desactivar Wi-Fi', turn_on: 'Activar Wi-Fi',
+    wifi_title: 'Wi-Fi', radio_on: 'Wi-Fi activada', radio_off: 'Wi-Fi desactivada', radio_ap: 'Wi-Fi desconectada por el punto de acceso (wifi-ap)', wifi_ap_note: 'El punto de acceso de la app wifi-ap está activo en modo exclusivo y usa la antena. Apaga el AP para usar la Wi-Fi de la antena.', err_wifi_ap: 'La antena la está usando el punto de acceso (wifi-ap). Apaga el AP para usar la Wi-Fi.', turn_off: 'Desactivar Wi-Fi', turn_on: 'Activar Wi-Fi',
     wifi_connect: 'Conectar a una red', wifi_connect_title: 'Conectar a una red Wi-Fi', scan: 'Buscar redes', scanning: 'Buscando…', signal: 'Señal', security: 'Seguridad', channel: 'Canal', open_net: 'abierta',
     password: 'Contraseña (vacía si es abierta)', hidden: 'Red oculta', connect: 'Conectar',
     export_title: 'Exportar smhub.json (tarjeta SD)', export_desc: 'Genera el archivo de configuración que SMHUB OS aplica al arrancar si encuentra una tarjeta SD: nombre del equipo, eth0 y Wi-Fi.',
@@ -130,7 +131,7 @@ const I18N = {
     apply: 'Apply', none: '—',
     warn_self_dhcp: 'You are connected through this interface. With DHCP you will not know the new IP: confirm from another interface or the change will be reverted.',
     warn_self_static: 'You are connected through this interface. After applying, open the new address to confirm.',
-    wifi_title: 'Wi-Fi', radio_on: 'Wi-Fi enabled', radio_off: 'Wi-Fi disabled', turn_off: 'Disable Wi-Fi', turn_on: 'Enable Wi-Fi',
+    wifi_title: 'Wi-Fi', radio_on: 'Wi-Fi enabled', radio_off: 'Wi-Fi disabled', radio_ap: 'Wi-Fi disconnected by the access point (wifi-ap)', wifi_ap_note: 'The wifi-ap access point is on in exclusive mode and is using the radio. Turn the AP off to use the hub Wi-Fi.', err_wifi_ap: 'The radio is in use by the access point (wifi-ap). Turn the AP off to use the Wi-Fi.', turn_off: 'Disable Wi-Fi', turn_on: 'Enable Wi-Fi',
     wifi_connect: 'Connect to a network', wifi_connect_title: 'Connect to a Wi-Fi network', scan: 'Scan networks', scanning: 'Scanning…', signal: 'Signal', security: 'Security', channel: 'Channel', open_net: 'open',
     password: 'Password (empty for open networks)', hidden: 'Hidden network', connect: 'Connect',
     export_title: 'Export smhub.json (SD card)', export_desc: 'Generates the configuration file that SMHUB OS applies at boot when an SD card is present: hostname, eth0 and Wi-Fi.',
@@ -262,12 +263,13 @@ function renderIfaces() {
 function renderWifi() {
   const rb = $('radioBtn');
   if (rb) {
-    $('radioState').textContent = t(S.wifi_enabled ? 'radio_on' : 'radio_off');
+    $('radioState').textContent = t(S.wifi_ap ? 'radio_ap' : S.wifi_enabled ? 'radio_on' : 'radio_off');
     rb.textContent = t(S.wifi_enabled ? 'turn_off' : 'turn_on');
-    rb.disabled = !!S.pending;
+    rb.disabled = !!S.pending || S.wifi_ap;
     rb.onclick = radioClick;
   }
-  $('connectBtn').disabled = !!S.pending || !S.wifi_radio;
+  $('connectBtn').disabled = !!S.pending || !S.wifi_radio || S.wifi_ap;
+  $('apNote').hidden = !S.wifi_ap;
   $('scanBtn').disabled = !S.wifi_radio;
 }
 

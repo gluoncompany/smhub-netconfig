@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.5
+- Works together with the wifi-ap app: while its exclusive AP is on (the hub Wi-Fi is disconnected by the AP), the Wi-Fi is shown as "disconnected by the access point" and the enable/disable and connect actions are blocked (`err_wifi_ap`). This avoids netconfig and wifi-ap fighting over the radio.
+
 ## 1.0.4
 - Unmanaged Wi-Fi interfaces (e.g. `ap0` from the wifi-ap app) are ignored, so turning Wi-Fi off only disconnects the client connection and never touches the access point.
 
