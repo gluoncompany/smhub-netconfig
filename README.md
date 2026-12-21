@@ -11,7 +11,7 @@ A small app for **SMLIGHT SMHUB OS** to manage the hub network from the panel, w
 
 ## Requirements
 
-- SMHUB with **SMHUB OS 1.0.x** (tested on a **SMHUB Nano MG24**, SMHUB OS 1.0.2).
+- SMHUB with **SMHUB OS 1.0.x** (tested on a **SMHUB Nano MG24**, SMHUB OS 1.0.2, smhub-services 1.x and 2.x).
 - No extra dependencies: NetworkManager (`nmcli`, included in SMHUB OS) and the Python 3 standard library.
 
 ## How it works
@@ -20,10 +20,10 @@ A small app for **SMLIGHT SMHUB OS** to manage the hub network from the panel, w
 |---|---|
 | `app/server.py` | HTTP server and API on port 8097. Reads and changes the configuration with `nmcli`, runs the confirm/rollback timer and keeps pending changes in `/opt/netconfig/data/pending.json` so they are rolled back after a restart |
 | `app/index.html` | Web UI (ES/EN) |
-| `control/` | opkg metadata: `control`, `openrc`, `schema.json` (`iframe_port: 8097`), `postinst`, `prerm`, `postrm` (using `/usr/lib/smhub/service-helpers.sh`) |
-| `build.py` | Builds the `.ipk` with the Python standard library |
-| `feed-index.py` | Rebuilds the local opkg feed index (`Packages`, `Packages.gz`) with every package in the feed, so other local apps stay listed |
-| `install-root.sh` | Installs the package through a local opkg feed (`/opt/localfeed`) and restarts `smhub-services` so the app is registered in the panel |
+| `app/hubauth.py` | Sign-in with the hub's account (see below) |
+| `app/icon.svg` | The app's icon |
+| `control/` | Package metadata: `control`, `schema.json` (`iframe_port: 8097`, data folder, icon, which hubs it is for), `openrc`, `postinst`, `prerm`, `postrm` |
+| `translations/` | The package description in other languages |
 
 API:
 
@@ -41,34 +41,47 @@ Wi-Fi is disabled by turning off autoconnect and disconnecting the device, not w
 
 **With the wifi-ap app:** while its exclusive access point is on, wifi-ap disconnects the hub Wi-Fi (it writes `/opt/wifi-ap/data/client_wifi.json`). netconfig detects that file, shows the Wi-Fi as disconnected by the access point and refuses to enable it or connect to a network until the AP is turned off. Turning Wi-Fi on or off in netconfig never touches the access point.
 
-## Install on a SMHUB
+## Sign-in
 
-From the hub web console (or SSH), with this repository copied to `~/smhub-netconfig`:
+The app uses the **hub's own account**: the same user (e-mail) and password as the hub's panel. The app does not store passwords; it asks the hub's backend on `127.0.0.1:8000` to check them (`POST /api/v2/session` on smhub-services 2.x, `POST /api/v1/login/access-token` on 1.x) and then keeps its own session cookie for 7 days (`app/hubauth.py`). After 5 wrong passwords from one address it waits 5 minutes.
+
+When the hub does not ask for a sign-in (no account set in the hub's security settings), anyone on the network can open the hub's panel, so the app does not ask either, and its page shows a warning. Set an account in the hub to protect both.
+
+## Why it runs as root
+
+The hub shows **Runs as root** on the app's card. The app needs it because it changes the hub's network with NetworkManager (`nmcli`) and writes `/etc/hostname`. It touches nothing else and does not download or run code from elsewhere.
+
+## Install
+
+**From the hub** (smhub-services 2.2.2 or later): **Apps > Community**, then **netconfig** and **Install**. Hubs offer updates by themselves.
+
+**By hand** (also on smhub-services 1.x): download `netconfig_<version>_all.ipk` from the [latest release](https://github.com/gluoncompany/smhub-netconfig/releases/latest), copy it to the hub and, in the hub's terminal or over SSH:
 
 ```bash
-cd ~/smhub-netconfig
-python3 build.py
-sudo sh install-root.sh
+sudo opkg install ./netconfig_<version>_all.ipk
+sudo rc-service smhub-services restart   # 1.x only: shows the app in the panel
 ```
 
-Reload the panel: **netconfig** appears under Apps and in the sidebar. It can also be opened at `http://<hub-ip>:8097`.
+The app is under **Apps** and in the menu, and also at `http://<hub-ip>:8097`.
 
 ## Uninstall
 
+**Remove** on the app's page in the hub, or `sudo opkg remove netconfig`.
+
+## Build
+
+The packaging tool of [smhub-community-apps](https://github.com/smlight-smhub/smhub-community-apps) makes the `.ipk`:
+
 ```bash
-sudo opkg remove netconfig
+git clone https://github.com/smlight-smhub/smhub-community-apps
+python3 smhub-community-apps/tools/apps.py package . --out out
 ```
 
-If no other app uses the local feed, also remove it:
-
-```bash
-sudo sed -i '\#file:///opt/localfeed#d' /etc/opkg/smlight.conf
-sudo rc-service smhub-services restart
-```
+A push to `main` with a new `Version` in `control/control` makes the release by itself (`.github/workflows/release.yml`).
 
 ## Notes
 
-- This is not an official SMLIGHT app. The app format was worked out by inspecting SMHUB OS 1.0.2 and may change in future releases.
+- This is not an official SMLIGHT app. It is listed in the hub's **Community** apps, which SMLIGHT does not check or support. Issues: [here](https://github.com/gluoncompany/smhub-netconfig/issues).
 - Changing the network from a remote session can lock you out: keep the confirmation window in mind and, if in doubt, test from a device on the same LAN.
 
 ## License

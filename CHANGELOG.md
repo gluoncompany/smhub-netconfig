@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+- Sign-in with the hub's own account (the same user and password as the hub's panel), checked by the hub's backend; when the hub asks for no sign-in, the app does not either and says so on its page.
+- Ready for the hub's **Apps > Community** list (smhub-services 2.2.2 or later): packaged with `tools/apps.py` of smhub-community-apps, released by a GitHub workflow, with an icon, a Spanish description and the hubs it is for.
+- The service no longer turns "Start with the hub" on by itself at every install; after an update it runs again only if it ran before.
+- `build.py`, `install-root.sh` and the local opkg feed are gone: install from the Community list or with `opkg install` of the release file.
+
 ## 1.0.5
 - Works together with the wifi-ap app: while its exclusive AP is on (the hub Wi-Fi is disconnected by the AP), the Wi-Fi is shown as "disconnected by the access point" and the enable/disable and connect actions are blocked (`err_wifi_ap`). This avoids netconfig and wifi-ap fighting over the radio.
 
