@@ -1,11 +1,11 @@
 #!/bin/sh
+# after a removal
 
 . /usr/lib/smhub/service-helpers.sh
 
 pkg_service_remove "netconfig" "$1"
 
-if [ "$1" = "remove" ]; then
-    rm -f /opt/share/services/netconfig.autostart
-fi
+# compiled Python files written by older versions
+[ "$1" = "remove" ] && rm -rf /opt/netconfig/__pycache__
 
 exit 0

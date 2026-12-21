@@ -3,17 +3,18 @@
 description="Network Config service"
 
 supervisor="supervise-daemon"
+# runs as root: it changes the hub's network with NetworkManager (nmcli) and writes /etc/hostname (see the README)
 command="/usr/bin/python3"
 command_args="/opt/netconfig/server.py"
 pidfile="/var/run/netconfig.pid"
 output_log="/var/log/netconfig.log"
 error_log="/var/log/netconfig.log"
 
+export PYTHONDONTWRITEBYTECODE=1
 export NC_PORT=8097
 export NC_DATA=/opt/netconfig/data
 
 depend() {
-    need localmount
-    after api-ready networkmanager
-    provide netconfig
+	need localmount
+	after api-ready networkmanager
 }

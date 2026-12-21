@@ -1,12 +1,19 @@
 {
-    "system": {
-        "iframe_port": {
-            "default": 8097,
-            "type": "integer"
-        },
-        "service": {
-            "default": true,
-            "type": "boolean"
-        }
+  "system": {
+    "iframe_port": {
+      "default": 8097,
+      "type": "integer"
+    },
+    "service": {
+      "default": true,
+      "type": "boolean"
+    },
+    "data_dir": {
+      "default": "/opt/netconfig/data",
+      "type": "path"
+    },
+    "icons": {
+      "icon": "icon.svg"
     }
+  }
 }
