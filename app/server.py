@@ -4,6 +4,11 @@
 import ipaddress, json, os, re, socket, subprocess, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
+import sys  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hubauth  # noqa: E402  sign-in with the hub's account
+hubauth.configure('netconfig', 'Netconfig')
+
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("NC_DATA", "/opt/netconfig/data")
 PORT = int(os.environ.get("NC_PORT", "8097"))
@@ -460,6 +465,8 @@ class Handler(BaseHTTPRequestHandler):
             return {}
 
     def do_GET(self):
+        if hubauth.guard(self):
+            return
         path, _, query = self.path.partition("?")
         try:
             if path in ("/", "/index.html"):
@@ -479,6 +486,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send(500, {"error": err(e)})
 
     def do_POST(self):
+        if hubauth.guard(self):
+            return
         path = self.path.split("?")[0]
         b = self.body()
         try:
